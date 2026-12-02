@@ -1,0 +1,21 @@
+{
+  "name": "loc-archive",
+  "version": "1.0.0",
+  "description": "Prototype localization reference archive: normalized metadata, SQLite FTS5 search, Git-backed version history, role-based access.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "fetch": "node --disable-warning=ExperimentalWarning scripts/fetch-sources.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "bench": "node --disable-warning=ExperimentalWarning scripts/bench.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

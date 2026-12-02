@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>loc-archive · Localization Reference Archive</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Sign-in -->
+  <main id="login-view" class="login" hidden>
+    <form id="login-form" class="card login-card">
+      <h1>loc-archive</h1>
+      <p class="muted">Localization reference archive prototype</p>
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <p class="muted small">Demo users: admin, editor, vendor (passwords in the README).</p>
+    </form>
+  </main>
+
+  <!-- App -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">loc-archive <span class="muted">Localization Reference Archive</span></div>
+      <nav>
+        <button class="tab active" data-tab="search">Search</button>
+        <button class="tab" data-tab="upload" data-perm="asset.upload">Upload</button>
+        <button class="tab" data-tab="admin" data-perm="user.manage">Admin</button>
+      </nav>
+      <div class="who"><span id="who"></span> <button id="logout" class="link">Sign out</button></div>
+    </header>
+
+    <section id="stats" class="stats"></section>
+
+    <!-- Search tab -->
+    <section id="tab-search" class="tabpanel">
+      <form id="search-form" class="searchbar">
+        <input id="q" name="q" type="search" placeholder="Search titles and content in any language: castle, 城, Schloss…" autofocus>
+        <select name="language"><option value="">All languages</option></select>
+        <select name="type"><option value="">All types</option></select>
+        <select name="game"><option value="">All games</option></select>
+        <button type="submit">Search</button>
+      </form>
+      <div class="split">
+        <div>
+          <p id="result-meta" class="muted small"></p>
+          <ol id="results" class="results"></ol>
+          <div class="pager"><button id="prev" class="link">← Prev</button><button id="next" class="link">Next →</button></div>
+        </div>
+        <aside id="detail" class="card detail"><p class="muted">Select a result to see its metadata, version history and content.</p></aside>
+      </div>
+    </section>
+
+    <!-- Upload tab -->
+    <section id="tab-upload" class="tabpanel" hidden>
+      <form id="upload-form" class="card form-grid">
+        <h2>Upload a reference file</h2>
+        <label>Title <input name="title" required placeholder="e.g. Unit names glossary - French"></label>
+        <label>Language <select name="language" required></select></label>
+        <label>Asset type <select name="type" required></select></label>
+        <label>Game <select name="game" required></select></label>
+        <label>Classification
+          <select name="classification">
+            <option value="internal">Internal</option>
+            <option value="public">Public</option>
+            <option value="restricted">Restricted (pre-release)</option>
+          </select>
+        </label>
+        <label>Tags <input name="tags" placeholder="comma,separated"></label>
+        <label class="wide">File (.csv .json .md .txt .po) <input name="file" type="file" accept=".csv,.json,.md,.txt,.po" required></label>
+        <button type="submit">Upload</button>
+        <p id="upload-msg" class="wide" role="status"></p>
+      </form>
+    </section>
+
+    <!-- Admin tab -->
+    <section id="tab-admin" class="tabpanel" hidden>
+      <div class="split">
+        <div class="card"><h2>Users and roles</h2><table id="users"></table></div>
+        <div class="card"><h2>Audit log</h2><table id="audit"></table></div>
+      </div>
+    </section>
+  </div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
