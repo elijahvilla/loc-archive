@@ -159,6 +159,8 @@ CI (GitHub Actions) runs the tests on Ubuntu (Node 22 and 24) and Windows. A Win
 | multiplayer | 124 | 0.22 ms | 13.49 ms |
 | **Average of 10 queries** | | **0.09 ms** | **14.47 ms** (~150× slower) |
 
+Measured on a laptop. On a GitHub Actions Windows runner the same benchmark averaged 0.23 ms vs 12.42 ms (55×). The exact ratio depends on hardware, but FTS5 stays under a millisecond either way.
+
 **Bulk import.** The PowerShell script imported 5 of 6 files from `samples/incoming`. It inferred language and type from folder and file names (`Japanese\Style Guide - Japanese (FINAL v2).md` → `ja`, `style_guide`, `general_ja_style_guide_style-guide-japanese.md`), skipped `desktop.ini`, and wrote a CSV log with each asset ID and commit hash.
 
 **Access control.** Searching "Deoran" (the hero of the restricted campaign) returns 120 files for an editor and 5 for the vendor. The 115 restricted script excerpts are invisible to the vendor, and the vendor's blocked attempts appear in the audit log.
