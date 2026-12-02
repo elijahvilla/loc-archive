@@ -22,7 +22,9 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [Parameter(Mandatory = $true)] [string] $Path,
-  [string] $Server = 'http://localhost:3000',
+  # 127.0.0.1 rather than localhost: on some machines localhost resolves to IPv6 ::1 first,
+  # and the archive server listens on IPv4 loopback only.
+  [string] $Server = 'http://127.0.0.1:3000',
   [Parameter(Mandatory = $true)] [string] $Username,
   [string] $Password,
   [ValidateSet('wesnoth', 'supertuxkart', 'general')] [string] $Game = 'general',

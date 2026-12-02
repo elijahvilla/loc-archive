@@ -47,9 +47,12 @@ jobs:
         shell: pwsh
         run: |
           Start-Process -FilePath node -ArgumentList '--disable-warning=ExperimentalWarning','src/server.js' -RedirectStandardOutput server.log -RedirectStandardError server.err
-          for ($i = 0; $i -lt 30; $i++) {
-            try { Invoke-WebRequest http://localhost:3000 -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+          $up = $false
+          for ($i = 0; $i -lt 30 -and -not $up; $i++) {
+            try { Invoke-WebRequest http://127.0.0.1:3000 -UseBasicParsing | Out-Null; $up = $true } catch { Start-Sleep -Seconds 1 }
           }
+          if (-not $up) { Get-Content server.log, server.err -ErrorAction SilentlyContinue; throw 'server did not start' }
+          Write-Host 'server is up'
       - name: Bulk import (Windows PowerShell 5.1)
         shell: powershell
         run: |
