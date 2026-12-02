@@ -134,6 +134,8 @@ Then bulk-import the hand-written style guides from a messy Windows folder:
 .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -Tags style-guide
 ```
 
+**Windows: "running scripts is disabled on this system".** PowerShell's default execution policy blocks `npm.ps1` and `Import-Assets.ps1`. Either use `npm.cmd start`, or allow local scripts once for your user: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 Demo logins (local prototype only): `admin / admin-demo-2026`, `editor / editor-demo-2026`, `vendor / vendor-demo-2026`.
 
 ```bash
