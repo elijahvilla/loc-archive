@@ -43,26 +43,31 @@ jobs:
       - run: npm ci
       - run: npm run fetch
       - run: npm run seed
-      - name: Start server
+      # The runner stops a step's child processes when the step ends, so the
+      # server and everything that talks to it share one step.
+      - name: Server + bulk import (Windows PowerShell 5.1) + dry run (PowerShell 7)
         shell: pwsh
         run: |
-          Start-Process -FilePath node -ArgumentList '--disable-warning=ExperimentalWarning','src/server.js' -RedirectStandardOutput server.log -RedirectStandardError server.err
-          $up = $false
-          for ($i = 0; $i -lt 30 -and -not $up; $i++) {
-            try { Invoke-WebRequest http://127.0.0.1:3000 -UseBasicParsing | Out-Null; $up = $true } catch { Start-Sleep -Seconds 1 }
+          $server = Start-Process -FilePath node -ArgumentList '--disable-warning=ExperimentalWarning','src/server.js' `
+            -RedirectStandardOutput server.log -RedirectStandardError server.err -PassThru
+          try {
+            $up = $false
+            for ($i = 0; $i -lt 30 -and -not $up; $i++) {
+              try { Invoke-WebRequest http://127.0.0.1:3000 -UseBasicParsing | Out-Null; $up = $true } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $up) { Get-Content server.log, server.err -ErrorAction SilentlyContinue; throw 'server did not start' }
+
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Import-Assets.ps1 `
+              -Path .\samples\incoming -Username editor -Password editor-demo-2026 -Tags style-guide -LogPath data\import-log.csv
+            if ($LASTEXITCODE) { throw "import failed ($LASTEXITCODE)" }
+            $log = Import-Csv data\import-log.csv
+            if (@($log | Where-Object status -eq 'imported').Count -ne 5) { throw 'expected 5 imported files' }
+            if (@($log | Where-Object status -eq 'skipped').Count -ne 1) { throw 'expected 1 skipped file' }
+
+            .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -WhatIf
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
           }
-          if (-not $up) { Get-Content server.log, server.err -ErrorAction SilentlyContinue; throw 'server did not start' }
-          Write-Host 'server is up'
-      - name: Bulk import (Windows PowerShell 5.1)
-        shell: powershell
-        run: |
-          .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -Password editor-demo-2026 -Tags style-guide -LogPath data\import-log.csv
-          $log = Import-Csv data\import-log.csv
-          if (($log | Where-Object status -eq 'imported').Count -ne 5) { throw "expected 5 imported files" }
-          if (($log | Where-Object status -eq 'skipped').Count -ne 1) { throw "expected 1 skipped file" }
-      - name: Dry run (PowerShell 7)
-        shell: pwsh
-        run: .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -WhatIf
       - run: npm run verify
       - run: npm run bench
       - run: npm run backup
