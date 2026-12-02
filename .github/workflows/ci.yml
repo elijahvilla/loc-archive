@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: [22, 24]
+        include:
+          - os: windows-latest
+            node: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  end-to-end:
+    name: End to end on Windows (seed, PowerShell import, fixity, backup)
+    runs-on: windows-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run fetch
+      - run: npm run seed
+      - name: Start server
+        shell: pwsh
+        run: |
+          Start-Process -FilePath node -ArgumentList '--disable-warning=ExperimentalWarning','src/server.js' -RedirectStandardOutput server.log -RedirectStandardError server.err
+          for ($i = 0; $i -lt 30; $i++) {
+            try { Invoke-WebRequest http://localhost:3000 -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+          }
+      - name: Bulk import (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -Password editor-demo-2026 -Tags style-guide -LogPath data\import-log.csv
+          $log = Import-Csv data\import-log.csv
+          if (($log | Where-Object status -eq 'imported').Count -ne 5) { throw "expected 5 imported files" }
+          if (($log | Where-Object status -eq 'skipped').Count -ne 1) { throw "expected 1 skipped file" }
+      - name: Dry run (PowerShell 7)
+        shell: pwsh
+        run: .\scripts\Import-Assets.ps1 -Path .\samples\incoming -Username editor -WhatIf
+      - run: npm run verify
+      - run: npm run bench
+      - run: npm run backup
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            data/reports/
+            data/import-log.csv
+            server.log
+            server.err
+          if-no-files-found: ignore

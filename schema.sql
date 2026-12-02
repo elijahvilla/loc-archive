@@ -110,6 +110,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
   at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
+-- Approved term pairs parsed from glossary assets (rebuilt on every upload or
+-- new version of a glossary). Powers cross-language term lookup and the
+-- terminology consistency report.
+CREATE TABLE IF NOT EXISTS glossary_term (
+  glossary_term_id INTEGER PRIMARY KEY,
+  asset_id         INTEGER NOT NULL REFERENCES asset(asset_id) ON DELETE CASCADE,
+  language_id      INTEGER NOT NULL REFERENCES language(language_id),
+  source_term      TEXT NOT NULL,
+  target_term      TEXT NOT NULL,
+  context          TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_term_source ON glossary_term(source_term COLLATE NOCASE, language_id);
+CREATE INDEX IF NOT EXISTS ix_term_asset ON glossary_term(asset_id);
+
 -- Full-text index. rowid = asset.asset_id. The trigram tokenizer gives
 -- substring matching that also works for Japanese, which has no spaces
 -- between words (unicode61 would treat a whole Japanese sentence as one token).
@@ -141,7 +155,9 @@ INSERT OR IGNORE INTO permission (code, description) VALUES
   ('asset.read',            'Search and read public and internal assets'),
   ('asset.read_restricted', 'Read restricted (pre-release) assets'),
   ('asset.upload',          'Upload new assets'),
-  ('asset.version',         'Upload a new version of an existing asset'),
+  ('asset.version',         'Upload a new version of an existing asset, or restore an earlier one'),
+  ('asset.edit',            'Edit an asset''s title and tags'),
+  ('asset.classify',        'Change an asset''s classification (public / internal / restricted)'),
   ('user.manage',           'Create users and change roles'),
   ('audit.read',            'Read the audit log');
 
@@ -149,7 +165,7 @@ INSERT OR IGNORE INTO role_permission (role_id, permission_id)
 SELECT r.role_id, p.permission_id
 FROM role r JOIN permission p
 WHERE (r.code = 'viewer' AND p.code IN ('asset.read'))
-   OR (r.code = 'editor' AND p.code IN ('asset.read', 'asset.read_restricted', 'asset.upload', 'asset.version'))
+   OR (r.code = 'editor' AND p.code IN ('asset.read', 'asset.read_restricted', 'asset.upload', 'asset.version', 'asset.edit'))
    OR (r.code = 'admin');
 
 INSERT OR IGNORE INTO game (slug, name, license, source_url) VALUES

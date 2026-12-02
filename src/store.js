@@ -9,13 +9,36 @@ export class GitStore {
     this.dir = resolve(dir);
   }
 
-  git(args, { encoding = 'utf8' } = {}) {
+  git(args, { encoding = 'utf8', input } = {}) {
     return execFileSync('git', args, {
       cwd: this.dir,
       encoding,
+      input,
       maxBuffer: 512 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     });
+  }
+
+  /**
+   * Read many "<commit>:<path>" objects with a single `git cat-file --batch`.
+   * Returns a Buffer per spec, or null when the object is missing.
+   */
+  readMany(specs) {
+    if (!specs.length) return [];
+    const input = Buffer.from(`${specs.join('\n')}\n`, 'utf8');
+    const out = this.git(['cat-file', '--batch'], { encoding: 'buffer', input });
+    const result = [];
+    let pos = 0;
+    for (let i = 0; i < specs.length; i++) {
+      const nl = out.indexOf(0x0a, pos);
+      const header = out.subarray(pos, nl).toString('utf8');
+      pos = nl + 1;
+      if (header.endsWith(' missing') || header.endsWith(' ambiguous')) { result.push(null); continue; }
+      const size = Number(header.split(' ')[2]);
+      result.push(Buffer.from(out.subarray(pos, pos + size)));
+      pos += size + 1; // content is followed by a newline
+    }
+    return result;
   }
 
   init() {

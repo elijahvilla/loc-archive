@@ -81,6 +81,25 @@ pre.diff .add { color: #067647; }
 pre.diff .del { color: #b42318; }
 .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .5rem 0; }
 
+.terms-bar { grid-template-columns: 1fr auto; max-width: 760px; }
+.term { border-top: 1px solid var(--line); padding: .6rem 0; }
+.term:first-child { border-top: 0; }
+.term h3 { font-size: 1rem; margin: 0 0 .35rem; }
+.term table td:first-child { width: 3.5rem; color: var(--muted); font-weight: 600; }
+.chip.warn { background: #fff4e5; color: #8a4b00; border-color: #f5d2a3; font-weight: 600; }
+.chip.ok { background: #ecfdf3; color: #067647; border-color: #abefc6; font-weight: 600; }
+.qa-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .5rem 0 1rem; }
+.qa-tiles .stat { min-width: 0; }
+.qa h3 { font-size: .95rem; margin: 1rem 0 .25rem; }
+.qa p { margin: .2rem 0 .5rem; font-size: .85rem; }
+.gap { margin-top: 1.25rem; }
+button.small { padding: .2rem .6rem; font-size: .8rem; }
+details.edit { margin: .5rem 0 1rem; }
+details.edit summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+details.edit form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+details.edit label { display: grid; gap: .2rem; font-size: .85rem; }
+details.edit .wide, details.edit button { grid-column: 1 / -1; justify-self: start; }
+
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem; max-width: 760px; }
 .form-grid h2, .form-grid .wide, .form-grid button { grid-column: 1 / -1; }
 .form-grid button { justify-self: start; }

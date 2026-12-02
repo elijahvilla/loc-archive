@@ -6,6 +6,17 @@ It has two parts:
 1. **A platform evaluation** ([docs/requirements.md](docs/requirements.md)) of SharePoint Online, ResourceSpace and Alfresco against 15 weighted requirements for search, version control, access governance and long-term preservation. It recommends **SharePoint Online** for its Microsoft 365 integration and permissions model.
 2. **A working prototype** that validates the metadata schema, search behavior, versioning workflow and permission model before a platform gets configured. It runs on 1,504 reference files in 5 languages built from real open-source game translations.
 
+Every requirement is traced to a feature, a test and a SharePoint setting in [docs/traceability.md](docs/traceability.md).
+
+| Area | What the prototype does |
+|---|---|
+| **Retrieval** | Full-text search in all 5 languages (including Japanese, with no word spacing) with language/type/game filters and highlighted snippets |
+| **Terminology** | Cross-language term lookup over 3,584 approved term pairs, plus a QA report: conflicts, ambiguous terms, context variants, coverage gaps |
+| **Version control** | Every upload is a Git commit: history, author, notes, diffs, and non-destructive restore |
+| **Governance** | Viewer / editor / admin roles, restricted pre-release material hidden from vendors, admin-only reclassification, audit log, login rate limiting |
+| **Preservation** | SHA-256 fixity on every version, a fixity check that detects corrupted storage, checksummed backup and restore |
+| **Migration** | PowerShell bulk import that infers metadata from messy Windows folders and file names |
+
 ![Search in Japanese](docs/screenshots/01-search-japanese.png)
 
 ## The problem
@@ -98,8 +109,10 @@ Plus the FTS5 virtual table `asset_fts(title, body, tags)` keyed by `asset_id`. 
 | Role | Persona | Can |
 |---|---|---|
 | viewer | Vendor translator | Search and read public and internal files. Restricted files don't appear in search and return 404, so their titles don't leak. |
-| editor | Localization editor | Also read restricted files, upload files and add new versions |
-| admin | Archive owner | Also change roles and read the audit log |
+| editor | Localization editor | Also read restricted files, upload, add or restore versions, and edit titles and tags |
+| admin | Archive owner | Also reclassify files (e.g. internal → restricted), change roles, run fixity checks and read the audit log |
+
+Failed sign-ins are rate-limited (5 per 15 minutes per account and address), session cookies are `HttpOnly` and `SameSite=Strict`, every response carries a strict Content-Security-Policy, and API responses are `no-store` so confidential text isn't left in a shared computer's browser cache.
 
 ## How to run
 
@@ -124,9 +137,14 @@ Then bulk-import the hand-written style guides from a messy Windows folder:
 Demo logins (local prototype only): `admin / admin-demo-2026`, `editor / editor-demo-2026`, `vendor / vendor-demo-2026`.
 
 ```bash
-npm test           # 6 tests: parser, search (accents, Japanese), filters, access control, versioning, auth
+npm test           # 22 tests: archive service, terminology QA, preservation, and the HTTP API
 npm run bench      # FTS5 vs LIKE timings on the seeded archive
+npm run verify     # fixity check: every version vs its SHA-256, plus git fsck (exit 1 on problems)
+npm run backup     # snapshot to data/backups/<timestamp>/ (SQLite + git bundle + checksummed manifest)
+npm run backup -- --restore data/backups/<timestamp>   # verify checksums, then rebuild the archive
 ```
+
+CI (GitHub Actions) runs the tests on Ubuntu (Node 22 and 24) and Windows. A Windows job runs the full pipeline end to end: fetch → seed → start the server → PowerShell 5.1 bulk import → verify → bench → backup.
 
 ## Results
 
@@ -145,6 +163,17 @@ npm run bench      # FTS5 vs LIKE timings on the seeded archive
 
 **Access control.** Searching "Deoran" (the hero of the restricted campaign) returns 120 files for an editor and 5 for the vendor. The 115 restricted script excerpts are invisible to the vendor, and the vendor's blocked attempts appear in the audit log.
 
+**Terminology QA.** The seed builds a glossary index of 3,584 approved term pairs for 807 English terms. The QA report found:
+
+| Check | Result | Meaning |
+|---|---|---|
+| Conflicts | **0** | No term has two different approved translations in the same context |
+| Ambiguous terms | **3** | *falcon* (an attack) vs *Falcon* (a unit) in DE/ES/FR. German uses *Falkenangriff* vs *Falke*, so the term needs a context note. |
+| Context variants | **217** | Expected gendered forms (*Asesino / Asesina*); confirms the gender context is recorded |
+| Coverage gaps | **144** | Terms approved elsewhere but missing in JA (112), FR (19), DE (13); ES has none |
+
+**Preservation.** `npm run verify` re-checks all 1,505 stored versions against their SHA-256 in 0.3 s. In the test suite, a deliberately corrupted Git object is caught and pinned to the exact damaged version while intact versions still pass. Backup → restore into a new location → verify returned 1,499/1,499 versions intact, and a backup with one altered byte is refused before anything is overwritten.
+
 **Findings that shaped the recommendation** (see [requirements §7](docs/requirements.md#7-lessons-from-the-prototype-that-shape-the-configuration)):
 - **Japanese needs substring search.** With FTS5's default `unicode61` tokenizer, エルフ ("elf") matched only **3 of the 60** files that contain it, because Japanese has no spaces between words, so a whole phrase becomes one token. The `trigram` tokenizer finds all 60, and a LIKE fallback covers 1–2 character terms like 城.
 - **File names can't carry metadata reliably.** Language and type need explicit fields, and "FINAL v2" belongs in version history.
@@ -156,30 +185,34 @@ npm run bench      # FTS5 vs LIKE timings on the seeded archive
 |---|---|
 | ![Version history and diff](docs/screenshots/02-version-history-diff.png) | ![Admin: roles and audit log](docs/screenshots/03-admin-roles-audit.png) |
 | Version history: each version is a Git commit with author, note and diff | Admin: role assignment and the audit log |
-| ![Vendor view](docs/screenshots/04-vendor-view.png) | |
-| Vendor (viewer) view: no Upload/Admin tabs, restricted files filtered out | |
+| ![Vendor view](docs/screenshots/04-vendor-view.png) | ![Terms and QA report](docs/screenshots/05-terms-qa-report.png) |
+| Vendor (viewer) view: no Upload/Admin tabs, restricted files filtered out | Term lookup across 5 languages and the terminology QA report |
 
 ## Project layout
 
 ```
 schema.sql                 normalized schema + FTS5 table + reference data
-src/archive.js             metadata, search, versions, permissions, audit
-src/store.js               Git-backed file store
-src/po.js                  gettext .po parser
-src/server.js              Express API
+src/archive.js             metadata, search, versions, restore, terms, permissions, audit, fixity
+src/store.js               Git-backed file store (batch reads via git cat-file)
+src/po.js, src/csv.js      gettext .po and CSV parsers
+src/server.js              Express API, sessions, rate limiting, security headers
 public/                    browser UI (vanilla JS)
 scripts/fetch-sources.js   download pinned upstream translations
 scripts/seed.js            build 1,499 reference files and import them
 scripts/Import-Assets.ps1  PowerShell bulk import + rename for Windows folders
+scripts/verify.js          fixity check (scheduled-job friendly exit codes)
+scripts/backup.js          checksummed backup and verified restore
 scripts/bench.js           FTS5 vs LIKE benchmark
 docs/requirements.md       personas, 15 weighted requirements, platform scoring, recommendation
+docs/traceability.md       requirement → feature → evidence → SharePoint setting
 docs/DATA_DICTIONARY.md    every table and column
-tests/                     node:test suite
+tests/                     22 node:test tests (service + HTTP API)
+.github/workflows/ci.yml   tests on Linux/Windows + Windows end-to-end run
 ```
 
 ## Limits
 
-This is a prototype, not a production system. Sessions are in memory, there's no HTTPS, rate limiting or SSO, and the demo passwords are public. The recommendation is to run the archive on SharePoint Online; this code exists to test the design decisions that configuration depends on.
+This is a prototype, not a production system. Sessions are in memory (a restart signs everyone out), it serves plain HTTP on localhost, there's no SSO, and the demo passwords are public. The recommendation is to run the archive on SharePoint Online; this code exists to test the design decisions that configuration depends on.
 
 ## License
 

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>loc-archive · Localization Reference Archive</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,6 +27,7 @@
       <div class="brand">loc-archive <span class="muted">Localization Reference Archive</span></div>
       <nav>
         <button class="tab active" data-tab="search">Search</button>
+        <button class="tab" data-tab="terms">Terms</button>
         <button class="tab" data-tab="upload" data-perm="asset.upload">Upload</button>
         <button class="tab" data-tab="admin" data-perm="user.manage">Admin</button>
       </nav>
@@ -50,6 +52,25 @@
           <div class="pager"><button id="prev" class="link">← Prev</button><button id="next" class="link">Next →</button></div>
         </div>
         <aside id="detail" class="card detail"><p class="muted">Select a result to see its metadata, version history and content.</p></aside>
+      </div>
+    </section>
+
+    <!-- Terms tab -->
+    <section id="tab-terms" class="tabpanel" hidden>
+      <form id="term-form" class="searchbar terms-bar">
+        <input name="q" type="search" placeholder="Look up an English term: dragon, castle, heal…" required>
+        <button type="submit">Look up</button>
+      </form>
+      <div class="split">
+        <div class="card">
+          <h2>Approved translations</h2>
+          <p id="term-meta" class="muted small">Every approved translation of the term across all glossaries, by language.</p>
+          <div id="term-results"></div>
+        </div>
+        <div class="card">
+          <h2>Terminology QA report</h2>
+          <div id="qa-report"><p class="muted">Loading…</p></div>
+        </div>
       </div>
     </section>
 
@@ -79,7 +100,12 @@
     <section id="tab-admin" class="tabpanel" hidden>
       <div class="split">
         <div class="card"><h2>Users and roles</h2><table id="users"></table></div>
-        <div class="card"><h2>Audit log</h2><table id="audit"></table></div>
+        <div class="card">
+          <h2>Preservation</h2>
+          <p class="muted small">Re-reads every stored version from Git and compares it with the SHA-256 recorded at upload.</p>
+          <div class="row"><button id="run-fixity">Run fixity check</button><span id="fixity-result" class="small"></span></div>
+          <h2 class="gap">Audit log</h2><table id="audit"></table>
+        </div>
       </div>
     </section>
   </div>

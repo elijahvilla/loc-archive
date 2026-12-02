@@ -35,7 +35,7 @@ const keyOf = (e) => `${e.ctx ?? ''}\u0004${e.id}`;
 
 // Wesnoth marks variants inside msgid, e.g. "female^cures". Move that marker to the context.
 function splitVariantPrefix(e) {
-  const m = /^([a-z_]+)\^(.+)$/s.exec(e.id);
+  const m = /^([a-z_]+(?:\+[a-z_]+)*)\^(.+)$/s.exec(e.id); // "female^x", "race+female^x"
   return m ? { ...e, ctx: e.ctx ? `${e.ctx}; ${m[1]}` : m[1], id: m[2] } : e;
 }
 
@@ -210,6 +210,10 @@ async function main() {
   console.log('By type:    ', stats.byType.map((r) => `${r.key}=${r.n}`).join('  '));
   console.log('By game:    ', stats.byGame.map((r) => `${r.key}=${r.n}`).join('  '));
   console.log('Restricted (simulated pre-release):', items.filter((i) => i.classification === 'restricted').length);
+  const archive2 = new Archive({ dbPath: DB, storeDir: STORE });
+  const report = archive2.termReport({ limit: 1 }, archive2.getUser(admin.user_id));
+  archive2.close();
+  console.log(`Glossary index: ${report.termPairs} term pairs for ${report.sourceTerms} English terms. QA: ${report.counts.conflicts} conflicts, ${report.counts.ambiguous} ambiguous, ${report.counts.contextVariants} context variants, ${report.counts.coverageGaps} coverage gaps ${JSON.stringify(report.gapsByLanguage)}`);
   console.log('\nDemo logins:');
   for (const u of DEMO_USERS) console.log(`  ${u.role.padEnd(7)} ${u.username} / ${u.password}`);
 }

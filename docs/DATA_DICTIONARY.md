@@ -42,7 +42,7 @@ Database: SQLite (`data/archive.db`), schema in [`schema.sql`](../schema.sql). F
 | Column | Type | Notes |
 |---|---|---|
 | permission_id | INTEGER PK | |
-| code | TEXT UNIQUE | `asset.read`, `asset.read_restricted`, `asset.upload`, `asset.version`, `user.manage`, `audit.read` |
+| code | TEXT UNIQUE | `asset.read`, `asset.read_restricted`, `asset.upload`, `asset.version` (also restore), `asset.edit` (title, tags), `asset.classify`, `user.manage`, `audit.read` (also fixity checks) |
 | description | TEXT | |
 
 ### `role_permission`
@@ -51,8 +51,8 @@ Junction table (role_id, permission_id), composite primary key.
 | Role | Permissions |
 |---|---|
 | viewer | asset.read |
-| editor | asset.read, asset.read_restricted, asset.upload, asset.version |
-| admin | all |
+| editor | asset.read, asset.read_restricted, asset.upload, asset.version, asset.edit |
+| admin | all (adds asset.classify, user.manage, audit.read) |
 
 ### `user`
 | Column | Type | Notes |
@@ -108,10 +108,24 @@ Free tags (lower-case, unique) and the asset-to-tag junction table.
 |---|---|---|
 | audit_id | INTEGER PK | |
 | user_id | INTEGER FK → user | NULL for failed logins |
-| action | TEXT | `login`, `login_failed`, `upload`, `bulk_import`, `new_version`, `view_restricted`, `denied`, `role_change` |
+| action | TEXT | `login`, `login_failed`, `upload`, `bulk_import`, `new_version`, `restore`, `metadata_change`, `view_restricted`, `denied`, `role_change`, `fixity_check` |
 | asset_id | INTEGER FK → asset | |
 | detail | TEXT | Path, version, or the permission that was denied |
 | at | TEXT | ISO 8601 UTC |
+
+### `glossary_term`
+Approved term pairs parsed from glossary CSVs. Rebuilt whenever a glossary is uploaded or gets a new version. Hidden from users who can't see the glossary it came from.
+
+| Column | Type | Notes |
+|---|---|---|
+| glossary_term_id | INTEGER PK | |
+| asset_id | INTEGER FK → asset | The glossary the pair came from (cascade delete) |
+| language_id | INTEGER FK → language | Target language |
+| source_term | TEXT | English term (`term_en` column) |
+| target_term | TEXT | Approved translation (`term_<lang>` column) |
+| context | TEXT | Disambiguation, e.g. `female`, `race` (empty if none) |
+
+Indexed on `(source_term COLLATE NOCASE, language_id)` and `asset_id`. Used by the term lookup and the QA report (conflicts, ambiguous terms, context variants, coverage gaps).
 
 ### `asset_fts` (FTS5 virtual table)
 | Column | Notes |

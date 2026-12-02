@@ -13,6 +13,8 @@
     "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "bench": "node --disable-warning=ExperimentalWarning scripts/bench.js",
+    "verify": "node --disable-warning=ExperimentalWarning scripts/verify.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
     "test": "node --disable-warning=ExperimentalWarning --test"
   },
   "dependencies": {
