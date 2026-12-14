@@ -1,5 +1,7 @@
 # loc-archive: Game Localization Reference Archive
 
+[![CI](https://github.com/elijahvilla/loc-archive/actions/workflows/ci.yml/badge.svg)](https://github.com/elijahvilla/loc-archive/actions/workflows/ci.yml)
+
 A prototype archive for a localization team's reference material (glossaries, style guides, script excerpts and UI-string sheets) with a normalized metadata schema, multilingual full-text search, Git-backed version history and role-based access.
 
 It has two parts:
