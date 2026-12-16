@@ -4,7 +4,6 @@
 
 PRAGMA foreign_keys = ON;
 
--- ---------------------------------------------------------------- lookups
 CREATE TABLE IF NOT EXISTS language (
   language_id  INTEGER PRIMARY KEY,
   code         TEXT NOT NULL UNIQUE,          -- BCP 47 tag: en, ja, fr, es, de
@@ -27,7 +26,6 @@ CREATE TABLE IF NOT EXISTS game (
   source_url  TEXT
 );
 
--- ------------------------------------------------------- access control
 CREATE TABLE IF NOT EXISTS role (
   role_id     INTEGER PRIMARY KEY,
   code        TEXT NOT NULL UNIQUE,           -- viewer, editor, admin
@@ -57,7 +55,6 @@ CREATE TABLE IF NOT EXISTS user (
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
--- ----------------------------------------------------------------- assets
 CREATE TABLE IF NOT EXISTS asset (
   asset_id        INTEGER PRIMARY KEY,
   title           TEXT NOT NULL,
@@ -132,7 +129,6 @@ CREATE VIRTUAL TABLE IF NOT EXISTS asset_fts USING fts5(
   tokenize = 'trigram remove_diacritics 1'
 );
 
--- ------------------------------------------------------- reference data
 INSERT OR IGNORE INTO language (code, name, native_name) VALUES
   ('en', 'English',  'English'),
   ('ja', 'Japanese', '日本語'),

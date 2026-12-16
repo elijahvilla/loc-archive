@@ -26,7 +26,6 @@ export const DEMO_USERS = [
   { username: 'vendor', displayName: 'Vendor Translator', password: 'vendor-demo-2026', role: 'viewer' },
 ];
 
-// ------------------------------------------------------------------ helpers
 const words = (s) => s.trim().split(/\s+/).length;
 const isTerm = (s) => words(s) <= 4 && s.length <= 40 && !/[.!?:;,…]$/.test(s.trim()) && !/[\n{}<>%$]/.test(s);
 const pretty = (s) => s.replace(/\.[a-z]+$/i, '').replace(/^\d+[a-z]?_/, (m) => `${m.slice(0, -1)} `).replace(/_/g, ' ');
@@ -76,7 +75,6 @@ function classify(src, e) {
   return { type: 'ui_strings', key: `${src.domain}:${path}`, parent: `${src.domain}:${dir}`, title: `${label} UI: ${parts.at(-1)}`, parentTitle: `${label} UI: ${dir}/*` };
 }
 
-// ------------------------------------------------------------------ renderers
 function renderGlossary(lang, items, meta) {
   if (lang === 'en') {
     return ['term_en,context,source_ref', ...items.map((i) => [i.id, i.ctx ?? '', i.ref].map(csvCell).join(','))].join('\n') + '\n';
@@ -116,7 +114,6 @@ const RENDER = {
   script_excerpt: { ext: 'md', fn: renderScript },
 };
 
-// ------------------------------------------------------------------ build
 export function buildItems(rawDir = 'data/raw') {
   const games = { wesnoth: { name: 'Battle for Wesnoth', license: 'GPL-2.0-or-later' }, supertuxkart: { name: 'SuperTuxKart', license: 'GPL-3.0-or-later' } };
   const items = [];

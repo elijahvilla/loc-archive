@@ -105,7 +105,6 @@ function ConvertTo-Slug([string] $text) {
   return (($normalized.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-'))
 }
 
-# ------------------------------------------------------------------ main
 $root = (Resolve-Path $Path).Path.TrimEnd('\', '/')
 $files = Get-ChildItem -Path $root -File -Recurse | Sort-Object FullName
 Write-Host "Found $($files.Count) files under $root"

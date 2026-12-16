@@ -22,7 +22,6 @@ async function api(path, opts = {}) {
   return data;
 }
 
-// ----------------------------------------------------------------- views
 // Clear everything the previous user saw, so a shared computer never shows
 // one user's results, admin tables or open documents to the next user.
 function resetUi() {
@@ -91,7 +90,6 @@ async function loadStats() {
   $('#stats').innerHTML = tiles.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 
-// ---------------------------------------------------------------- search
 async function runSearch(resetOffset = false) {
   if (resetOffset) page.offset = 0;
   const params = new URLSearchParams(new FormData($('#search-form')));
@@ -120,7 +118,6 @@ async function runSearch(resetOffset = false) {
   $('#next').disabled = page.offset + page.limit >= total;
 }
 
-// ---------------------------------------------------------------- detail
 async function showDetail(id) {
   for (const li of document.querySelectorAll('#results li')) li.classList.toggle('active', li.dataset.id === String(id));
   const a = await api(`/api/assets/${id}`);
@@ -197,7 +194,6 @@ const fileToBase64 = (file) => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
-// ---------------------------------------------------------------- admin
 async function loadAdmin() {
   const [users, audit] = await Promise.all([api('/api/users'), me.permissions.includes('audit.read') ? api('/api/audit') : []]);
   const roleOpts = (cur) => meta.roles.map((r) => `<option ${r.code === cur ? 'selected' : ''}>${esc(r.code)}</option>`).join('');
@@ -209,7 +205,6 @@ async function loadAdmin() {
     <td>${esc(r.asset_id ?? '')}</td><td>${esc(r.detail ?? '')}</td></tr>`).join('')}`;
 }
 
-// ---------------------------------------------------------------- events
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
@@ -302,7 +297,6 @@ for (const tab of document.querySelectorAll('.tab')) {
   });
 }
 
-// ----------------------------------------------------------------- terms
 const assetLinks = (assets) => assets.slice(0, 3)
   .map((x) => `<button class="link" data-asset="${x.asset_id}" title="${esc(x.title)}">#${x.asset_id}</button>`).join('')
   + (assets.length > 3 ? ` <span class="muted small">+${assets.length - 3}</span>` : '');

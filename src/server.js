@@ -63,7 +63,6 @@ export function createApp(archive) {
     return Buffer.from(b64, 'base64');
   };
 
-  // ---------------------------------------------------------------- auth
   app.post('/api/login', (req, res) => {
     const { username, password } = req.body ?? {};
     const key = `${req.ip}|${String(username ?? '').toLowerCase()}`;
@@ -97,7 +96,6 @@ export function createApp(archive) {
   app.get('/api/meta', auth, (_req, res) => res.json(archive.meta()));
   app.get('/api/stats', auth, (req, res) => res.json(archive.stats(req.user)));
 
-  // -------------------------------------------------------------- assets
   app.get('/api/search', auth, (req, res) => {
     const { q, language, type, game, classification, limit, offset } = req.query;
     res.json(archive.search({ q, language, type, game, classification, limit, offset }, req.user));
@@ -149,7 +147,6 @@ export function createApp(archive) {
     res.json(archive.updateMetadata(Number(req.params.id), { title, tags, classification }, req.user));
   });
 
-  // ---------------------------------------------------------------- terms
   app.get('/api/terms', auth, (req, res) => {
     res.json(archive.terms({ q: req.query.q, language: req.query.language, limit: req.query.limit }, req.user));
   });
@@ -157,7 +154,6 @@ export function createApp(archive) {
     res.json(archive.termReport({ language: req.query.language, limit: req.query.limit }, req.user));
   });
 
-  // --------------------------------------------------------------- admin
   app.post('/api/admin/fixity', auth, need('audit.read'), (req, res) => res.json(archive.verifyFixity(req.user)));
   app.get('/api/users', auth, need('user.manage'), (_req, res) => res.json(archive.listUsers()));
   app.patch('/api/users/:id', auth, need('user.manage'), (req, res) => {
@@ -165,7 +161,6 @@ export function createApp(archive) {
   });
   app.get('/api/audit', auth, need('audit.read'), (_req, res) => res.json(archive.auditLog()));
 
-  // -------------------------------------------------------------- errors
   app.use((err, _req, res, _next) => {
     const status = err.status ?? (err.type === 'entity.too.large' ? 413 : 500);
     if (status >= 500) console.error(err);

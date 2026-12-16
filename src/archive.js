@@ -57,7 +57,6 @@ export class Archive {
 
   close() { this.db.close(); }
 
-  // ------------------------------------------------------------ lookups
   #lookup(table, keyCol, value, label) {
     const row = this.db.prepare(`SELECT * FROM ${table} WHERE ${keyCol} = ?`).get(value);
     if (!row) throw new HttpError(400, `Unknown ${label}: ${value}`);
@@ -73,7 +72,6 @@ export class Archive {
     };
   }
 
-  // ------------------------------------------------------------- users
   createUser({ username, displayName, password, role }) {
     const r = this.#lookup('role', 'code', role, 'role');
     const info = this.db.prepare(
@@ -120,7 +118,6 @@ export class Archive {
     return this.getUser(userId);
   }
 
-  // ------------------------------------------------------------- audit
   audit(userId, action, assetId, detail) {
     this.db.prepare('INSERT INTO audit_log (user_id, action, asset_id, detail) VALUES (?, ?, ?, ?)')
       .run(userId ?? null, action, assetId ?? null, detail ?? null);
@@ -134,7 +131,6 @@ export class Archive {
     ).all(limit);
   }
 
-  // -------------------------------------------------- access control
   visibleClasses(user) {
     if (!user.permissions.includes('asset.read')) return [];
     return user.permissions.includes('asset.read_restricted')
@@ -149,7 +145,6 @@ export class Archive {
     }
   }
 
-  // ----------------------------------------------------------- writes
   #uniquePath(base, ext, taken) {
     let p = `${base}.${ext}`;
     for (let i = 2; taken.has(p) || this.db.prepare('SELECT 1 FROM asset WHERE store_path = ?').get(p); i++) {
@@ -357,7 +352,6 @@ export class Archive {
     });
   }
 
-  // ------------------------------------------------------------ terms
   #visibleSql(user) {
     const classes = this.visibleClasses(user);
     return { sql: `a.classification IN (${classes.map(() => '?').join(',') || "''"})`, params: classes };
@@ -497,7 +491,6 @@ export class Archive {
     };
   }
 
-  // ------------------------------------------------------- preservation
   /**
    * Fixity check: re-read every stored version from Git and compare its SHA-256
    * with the checksum recorded at upload. Also checks the search index and
@@ -557,7 +550,6 @@ export class Archive {
     return report;
   }
 
-  // ------------------------------------------------------------ reads
   #visibleAsset(assetId, user) {
     const a = this.db.prepare('SELECT * FROM asset WHERE asset_id = ?').get(assetId);
     // Hidden and missing assets both return 404, so restricted titles don't leak.
