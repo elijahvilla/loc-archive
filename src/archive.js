@@ -296,7 +296,7 @@ export class Archive {
 
   /**
    * Restore an earlier version by committing its bytes as a new version.
-   * History is never rewritten: v1 → v2 → v3 (restored from v1).
+   * History is never rewritten: restoring v1 after v2 creates v3.
    */
   restoreVersion(assetId, versionNo, user) {
     this.#requirePerm(user, 'asset.version');
