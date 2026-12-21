@@ -1,6 +1,6 @@
 # loc-archive
 
-Prototype localization reference archive (glossaries, style guides, script excerpts, UI strings) plus a platform evaluation recommending SharePoint Online. Owner: Elijah Villa. Read README.md for the full picture; this file is the quick start for an AI session.
+Prototype localization reference archive (glossaries, style guides, script excerpts, UI strings) plus a platform evaluation recommending SharePoint Online. Read README.md for the full picture; this file is the quick start for an AI session.
 
 ## Commands
 Requires Node 22.13+ (built-in `node:sqlite`) and Git. No other runtime dependencies besides Express.
@@ -39,4 +39,4 @@ Demo logins: admin / admin-demo-2026, editor / editor-demo-2026, vendor / vendor
 - `docs/DATA_DICTIONARY.md`: every table and column. Update it when the schema changes.
 
 ## Git
-Commits use the GitHub noreply email (repo-local config). The repo is private; don't change its visibility unless Elijah asks.
+Commits use the GitHub noreply email (repo-local config). The repo is private; don't change its visibility unless I ask.
